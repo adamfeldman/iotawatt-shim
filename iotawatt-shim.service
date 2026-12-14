@@ -1,0 +1,48 @@
+# Example systemd unit for iotawatt-shim. Adjust the path, user and --upstream to your setup;
+# see the README's "Run it under systemd" section.
+#
+# This is NOT an InfluxDB. It listens on 8086 (InfluxDB's port) only so the IotaWatt's uploader
+# URL reads as it would against a real InfluxDB.
+
+[Unit]
+Description=IotaWatt InfluxDB-v1 shim in front of VictoriaMetrics (NOT an InfluxDB)
+Documentation=https://github.com/adamfeldman/iotawatt-shim
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=iotawatt-shim
+Group=iotawatt-shim
+# -u so log lines reach journald as they happen instead of sitting in a block buffer.
+ExecStart=/usr/bin/python3 -u /usr/local/bin/iotawatt-shim.py \
+  --listen 0.0.0.0 \
+  --port 8086 \
+  --upstream http://127.0.0.1:8428 \
+  --lookback 30d
+
+# Restart=always is safe here: a shim that is down or crash-looping refuses writes, so the device
+# is told the truth, holds its datalog position and backfills later. The only unsafe state is a
+# shim that stays up and reports success for writes that did not land, which the code never does.
+Restart=always
+RestartSec=5
+
+# Hardening. The shim writes nothing to disk: its state is the device's datalog and the store.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+# Needed alongside ProtectSystem=strict, which makes /tmp read-only too; Python's tempfile then
+# fails with "No usable temporary directory found".
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+MemoryDenyWriteExecute=true
+LockPersonality=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
