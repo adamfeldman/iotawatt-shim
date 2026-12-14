@@ -145,9 +145,9 @@ In either mode:
 
 ## Install
 
-Python 3, standard library only. One file. The self-test was last run on 3.15; older versions are
-untested (it needs at least 3.7 for `ThreadingHTTPServer`). CI runs the self-test on every push
-across several Python versions; see the repo's Actions tab.
+Python 3, standard library only. One file. CI runs the self-test on Python 3.10 to 3.15 on every
+push. Older versions are untested; 3.9 is no longer available on GitHub's runners, and the shim
+needs at least 3.7 for `ThreadingHTTPServer`.
 
 ```sh
 python3 iotawatt-shim.py --version
